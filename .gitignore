@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+.deps/
+output/
+*.blend[0-9]*
+tools/blender/*/*.np[yz]
+.vscode/
+.idea/
+.DS_Store
