@@ -7,9 +7,36 @@
 **[▶ 观看 20 fps 完整视频 · 1 分 49 秒](docs/Parallax.mp4)**　·　[下载 MP4（约 26 MB）](https://github.com/Gelassenheit-SEH/PARALLAX/raw/refs/heads/main/docs/Parallax.mp4)
 
 <details>
-<summary>查看三幕关键帧</summary>
+<summary>三幕关键帧与 Blender 多角度渲染（点击图片放大）</summary>
 
-![三幕实时渲染预览](docs/trilogy.png)
+<p align="center">
+  <a href="docs/gallery/frame-10.8.webp"><img src="docs/gallery/frame-10.8.webp" width="49%" alt="门后的文字投影"></a>
+  <a href="docs/gallery/frame-24.2.webp"><img src="docs/gallery/frame-24.2.webp" width="49%" alt="Powder的发明手稿"></a>
+</p>
+
+<p align="center">
+  <a href="docs/gallery/frame-28.webp"><img src="docs/gallery/frame-28.webp" width="49%" alt="门外的Powder"></a>
+  <a href="docs/gallery/frame-37.2.webp"><img src="docs/gallery/frame-37.2.webp" width="49%" alt="门内的爆炸"></a>
+</p>
+
+<p align="center">
+  <a href="docs/gallery/frame-51.webp"><img src="docs/gallery/frame-51.webp" width="49%" alt="姐妹重逢"></a>
+  <a href="docs/gallery/frame-71.8.webp"><img src="docs/gallery/frame-71.8.webp" width="49%" alt="转动视角后出现的Cait"></a>
+</p>
+
+<p align="center">
+  <a href="docs/gallery/frame-76.webp"><img src="docs/gallery/frame-76.webp" width="49%" alt="碎裂的童年回忆"></a>
+  <a href="docs/gallery/frame-95.8.webp"><img src="docs/gallery/frame-95.8.webp" width="49%" alt="姐妹对峙"></a>
+</p>
+
+**Embrace · Blender 多角度渲染**
+
+<p align="center">
+  <a href="docs/gallery/blue.webp"><img src="docs/gallery/blue.webp" width="24%" alt="越过Vi的肩头"></a>
+  <a href="docs/gallery/side.webp"><img src="docs/gallery/side.webp" width="24%" alt="姐妹侧面"></a>
+  <a href="docs/gallery/red.webp"><img src="docs/gallery/red.webp" width="24%" alt="越过Jinx的肩头"></a>
+  <a href="docs/gallery/over.webp"><img src="docs/gallery/over.webp" width="24%" alt="俯视拥抱"></a>
+</p>
 
 </details>
 
