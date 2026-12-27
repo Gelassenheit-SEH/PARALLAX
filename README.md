@@ -2,7 +2,16 @@
 
 一部约 109 秒的三幕交互短片，取材于《英雄联盟：双城之战》。同一组碎片从两个方向看，会读出不同的话。镜头绕过拥抱的姐妹，才看见一直站在她们身后的人。
 
+[![第三幕 · 镜头绕过拥抱的姐妹，点击查看完整 Demo](docs/demo.gif)](docs/Parallax.mp4)
+
+**[▶ 完整 Demo · 1 分 49 秒](docs/Parallax.mp4)**　·　[下载 MP4（约 26 MB）](https://github.com/Gelassenheit-SEH/PARALLAX/raw/refs/heads/main/docs/Parallax.mp4)
+
+<details>
+<summary>查看三幕关键帧</summary>
+
 ![三幕实时渲染预览](docs/trilogy.png)
+
+</details>
 
 ## 运行
 
