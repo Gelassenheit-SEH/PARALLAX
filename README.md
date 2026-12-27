@@ -29,13 +29,13 @@
   <a href="docs/gallery/frame-95.8.webp"><img src="docs/gallery/frame-95.8.webp" width="49%" alt="姐妹对峙"></a>
 </p>
 
-**Embrace · Blender 多角度渲染**
+**Blender 角色造型 · 童年、重逢与对峙**
 
 <p align="center">
-  <a href="docs/gallery/blue.webp"><img src="docs/gallery/blue.webp" width="24%" alt="越过Vi的肩头"></a>
+  <a href="docs/gallery/childhood.webp"><img src="docs/gallery/childhood.webp" width="24%" alt="童年的 Vi 和手捧宝石的 Powder"></a>
   <a href="docs/gallery/side.webp"><img src="docs/gallery/side.webp" width="24%" alt="姐妹侧面"></a>
   <a href="docs/gallery/red.webp"><img src="docs/gallery/red.webp" width="24%" alt="越过Jinx的肩头"></a>
-  <a href="docs/gallery/over.webp"><img src="docs/gallery/over.webp" width="24%" alt="俯视拥抱"></a>
+  <a href="docs/gallery/confrontation.webp"><img src="docs/gallery/confrontation.webp" width="24%" alt="Vi 与 Jinx 的最终对峙"></a>
 </p>
 
 </details>
