@@ -224,10 +224,10 @@ class Relics:
             glEnableVertexAttribArray(i)
             glVertexAttribPointer(i,n,GL_FLOAT,False,64,ctypes.c_void_p(4*offset))
 
-    def render(self,t,glass,mask=False,through=0.):
+    def render(self,t,glass,mask=False,through=0.,turn=0.):
         if t<0:return
         w,h=glass.size
-        a=1.32*ease((t-2.36)/2.73)
+        a=1.32*ease((t-2.36)/2.73)+turn*(1.-through)
         distance=3.64-2.16*ease((t-3.37)/2.26)
         distance-=1.145*through
         glBindVertexArray(self.vao)

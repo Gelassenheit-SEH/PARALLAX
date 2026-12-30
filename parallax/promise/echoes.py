@@ -79,7 +79,7 @@ class Echoes:
                 glGenerateMipmap(GL_TEXTURE_2D)
                 glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR)
 
-    def render(self,t,glass):
+    def render(self,t,glass,orbit=0.):
         if t<1.58:return
         w,h=glass.size
         aspect=w/h
@@ -93,7 +93,7 @@ class Echoes:
         glActiveTexture(GL_TEXTURE0)
         hit=sum(exp(-((t-beat)/.105)**2) for beat in (4.32,6.59,7.84,8.16))
         glUniform1f(u['panic'],hit)
-        camera=.105*sin(t*1.53)+.046*hit
+        camera=.105*sin(t*1.53)+.046*hit+orbit
         # onset, departure, x, y, width, depth, roll, crop
         shots=[
           ('vi',1.58,4.27,-.255,.083,1.02,.94,.095,(.05,0,.86,1)),
@@ -109,7 +109,7 @@ class Echoes:
             fall=max(0.,t-end)
             cold=name=='cait'
             if cold:side=1
-            turn=side*(3.12*(1-arrive)+.17*sin(t*1.9+z*8))
+            turn=orbit+side*(3.12*(1-arrive)+.17*sin(t*1.9+z*8))
             x+=side*(1-ease((t-start)/.68))*(aspect+1.3)
             z+=.38*(1-arrive)-.035*(t-start)
             x+=camera*(1.35*z-1.4)

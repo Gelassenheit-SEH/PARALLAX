@@ -34,7 +34,7 @@ void main(){
     if(size.y>max(size.x,size.z)) stroke=vec3(b.y,b.x+b.z,6.);
     else if(size.z>size.x) stroke=vec3(b.z,b.x+b.y,6.);
     else stroke=vec3(b.x,b.y+b.z,6.);
-    stroke.xy+=center.xz+vec2(center.y*.65,center.y);
+    stroke.xy+=(words ? center.xz : chart.xy)+vec2(center.y*.65,center.y);
     local=q;
     base=paint;
     if(words){

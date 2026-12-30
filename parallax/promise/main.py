@@ -8,7 +8,7 @@ import glfw as g
 from OpenGL.GL import *
 from OpenGL.GL.shaders import compileShader,compileProgram
 from PIL import Image
-from .encounter import Dialogue,camera,END,ease,REVEAL
+from .encounter import SKETCH,Dialogue,camera,END,ease,REVEAL
 from .echoes import Echoes
 from .fracture import Glass,DURATION
 from .relics import Relics
@@ -51,6 +51,19 @@ def run(win,preview,embedded=None):
     glass=Glass()
     echoes=Echoes()
     relics=Relics()
+    lens=compileProgram(compileShader("""#version 330
+        out vec2 uv;
+        void main(){
+            uv=vec2(gl_VertexID%2,gl_VertexID/2);
+            gl_Position=vec4(2.*uv-1.,0.,1.);
+        }""",GL_VERTEX_SHADER),compileShader((D/'lens.frag').read_text(),GL_FRAGMENT_SHADER))
+    plate=glGenTextures(1)
+    glActiveTexture(GL_TEXTURE1)
+    glBindTexture(GL_TEXTURE_2D,plate)
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR)
+    for axis in (GL_TEXTURE_WRAP_S,GL_TEXTURE_WRAP_T):
+        glTexParameteri(GL_TEXTURE_2D,axis,GL_CLAMP_TO_EDGE)
+    glActiveTexture(GL_TEXTURE0)
     stage=glGenVertexArrays(1)
     posed=np.load(D.parents[1]/'assets/models/confrontation.npz')
     extra=np.concatenate([posed['Vi'],posed['Jinx']])
@@ -76,7 +89,8 @@ def run(win,preview,embedded=None):
     glTexImage2D(GL_TEXTURE_2D,0,GL_RGB8,1,1,0,GL_RGB,GL_UNSIGNED_BYTE,None)
     glActiveTexture(GL_TEXTURE0)
     glBindVertexArray(stage)
-    glBindBuffer(GL_ARRAY_BUFFER,glGenBuffers(1))
+    stage_buffer=glGenBuffers(1)
+    glBindBuffer(GL_ARRAY_BUFFER,stage_buffer)
     glBufferData(GL_ARRAY_BUFFER,v.nbytes+extra.nbytes,np.concatenate((v,extra)),GL_STATIC_DRAW)
     for i,n in enumerate([3]*6+[1]):
         glEnableVertexAttribArray(i)
@@ -115,7 +129,7 @@ def run(win,preview,embedded=None):
     def scroll(w,x,y):
         nonlocal distance
         take_over()
-        distance=np.clip(distance*1.12**(-y),1.35,13)
+        distance=np.clip(distance*1.12**(-y),(.94 if elapsed<END else 1.35),13)
     def key(w,k,sc,a,m):
         nonlocal angle,pitch,distance,playing,elapsed,drag,manual
         if not a:return
@@ -154,6 +168,8 @@ def run(win,preview,embedded=None):
     g.set_mouse_button_callback(win,mouse)
     g.set_cursor_pos_callback(win,move)
     g.set_scroll_callback(win,scroll)
+    memory_turn=0.
+    capture_pose=None
     lift=0.0
     clock=0.0
     def draw(mode=0):
@@ -174,9 +190,9 @@ def run(win,preview,embedded=None):
                 glActiveTexture(GL_TEXTURE2)
                 glCopyTexImage2D(GL_TEXTURE_2D,0,GL_RGB8,0,0,w,h,0)
                 glActiveTexture(GL_TEXTURE0)
-            glass.render(elapsed-END)
-            echoes.render(elapsed-END,glass)
-            relics.render(elapsed-END-DURATION,glass,through=through)
+            glass.render(elapsed-END,memory_turn)
+            echoes.render(elapsed-END,glass,memory_turn)
+            relics.render(elapsed-END-DURATION,glass,through=through,turn=memory_turn)
             dialogue.draw(elapsed,w,h)
         else:
             glass.size=None
@@ -198,7 +214,16 @@ def run(win,preview,embedded=None):
         glUniform3f(loc('orbit'),a,b,radius)
         glUniform1f(loc('aspect'),w/h)
         glUniform1i(loc('mode'),mode)
-        glUniform1f(loc('lift'),lift)
+        hug=SKETCH and not final and not mode and elapsed<DECK
+        quiet=ease(elapsed/7.4)*(1.-ease((elapsed-14.45)/4.95)) if hug else 0.
+        # Returning to the sisters when orbiting away keeps free views usable.
+        rack=ease((elapsed-19.38)/1.31)*ease((cos(a-radians(344))-.89)/.10) if hug else 0.
+        focus=radius-.12+rack*(3.92*cos(a)*cos(b)+.12)
+        glUniform1f(loc('focus'),focus)
+        glUniform1f(loc('attention'),rack)
+        glUniform1f(loc('quiet'),quiet)
+        glUniform1f(loc('lift'),lift+quiet*(.194*ease((2.35-radius)/.95)+.046*ease((1.4-radius)/.44)))
+        glUniform1f(loc('wind'),1.+.32*ease((END-elapsed)/3.) if SKETCH else 1.)
         glUniform1f(loc('phase'),clock*pi/4)
         glUniform1f(loc('coda'),max(0.,elapsed-FINISH))
         beat=elapsed-DECK-4.99
@@ -226,20 +251,36 @@ def run(win,preview,embedded=None):
         if mode:
             glPixelStorei(GL_PACK_ALIGNMENT,1)
             return np.frombuffer(glReadPixels(0,0,w,h,GL_RGB,GL_UNSIGNED_BYTE),np.uint8).reshape(h,w,3)
-        if not manual and elapsed<END:dialogue.draw(elapsed,w,h)
+        if hug:
+            glActiveTexture(GL_TEXTURE1)
+            glBindTexture(GL_TEXTURE_2D,plate)
+            glCopyTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,0,0,w,h,0)
+            glActiveTexture(GL_TEXTURE0)
+            glUseProgram(lens)
+            glUniform1i(glGetUniformLocation(lens,'plate'),1)
+            glUniform1f(glGetUniformLocation(lens,'blur'),(2.1+6.*quiet+3.4*rack)*h/540.)
+            glDisable(GL_DEPTH_TEST)
+            glDrawArrays(GL_TRIANGLE_STRIP,0,4)
+            glEnable(GL_DEPTH_TEST)
+        if not manual and elapsed<END:dialogue.draw(elapsed,w,h,radius)
     def shot(name):
         draw()
         w,h=frame_size()
         Image.frombytes('RGB',(w,h),glReadPixels(0,0,w,h,GL_RGB,GL_UNSIGNED_BYTE)).transpose(Image.Transpose.FLIP_TOP_BOTTOM).save(OUT/(name+'.png'))
     if embedded:
-        def render(t,pose):
-            nonlocal elapsed,angle,pitch,distance,clock,manual
+        def render(t,pose,turn=0.):
+            nonlocal elapsed,angle,pitch,distance,clock,manual,memory_turn,capture_pose
+            memory_turn=turn
+            if END<=t<DECK:
+                pose=camera(END) if pose is None else tuple(pose)
+                if pose!=capture_pose:glass.size=None
+                capture_pose=pose
             manual=False
             glEnable(GL_DEPTH_TEST)
             # A seek directly into the glass must use the same source as playback.
             if END<=t<DECK and glass.size!=frame_size():
                 elapsed,clock=END,END%8
-                angle,pitch,distance=camera(END)
+                angle,pitch,distance=pose
                 draw()
             elapsed=t
             clock=(t if t>=CROSS else min(t,END))%8

@@ -59,6 +59,17 @@ def run(win,preview,embedded=None):
     letters[:,3:6]=.008
     vao=text.upload(letters[:,:3].copy())
     gl.glBindVertexArray(vao)
+    # Block order is fixed. Anchor the brush grain to each closed-door
+    # centre, independently of the animated transform in the instance buffer.
+    closed=build(0.)[0]
+    # The same VAO also draws the larger text instance batch.
+    anchors=np.zeros((max(len(closed),len(letters)),2),'f4')
+    anchors[:len(closed)]=closed[:,[0,2]]
+    gl.glBindBuffer(gl.GL_ARRAY_BUFFER,gl.glGenBuffers(1))
+    gl.glBufferData(gl.GL_ARRAY_BUFFER,anchors.nbytes,anchors,gl.GL_STATIC_DRAW)
+    gl.glEnableVertexAttribArray(5)
+    gl.glVertexAttribPointer(5,2,gl.GL_FLOAT,False,0,None)
+    gl.glVertexAttribDivisor(5,1)
     buffers=gl.glGenBuffers(2)
     for buf,data in zip(buffers,(build(OPEN)[0],letters)):
         gl.glBindBuffer(gl.GL_ARRAY_BUFFER,buf)

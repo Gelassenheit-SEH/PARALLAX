@@ -53,7 +53,7 @@ layout(location=2) in vec4 spin;
 layout(location=3) in vec3 velocity;
 layout(location=4) in vec3 color;
 layout(location=5) in vec2 edge;
-uniform float aspect,time;
+uniform float aspect,time,orbit;
 uniform vec2 origin;
 out vec2 uv;
 out float height;
@@ -75,9 +75,10 @@ void main(){
     float a=spin.w*travel;
     vec3 q=rotate(vec3(p-center,0),a)+vec3(center-size*.5,0)+velocity*travel;
     q.y-=.24*t*t+.72*pow(max(0.,time-2.1),2.);
+    q.xz=mat2(cos(orbit),sin(orbit),-sin(orbit),cos(orbit))*q.xz;
     float z=1.-q.z;
     gl_Position=vec4(2.*q.xy/size,z-.08,z);
-    if(t==0.)gl_Position.xy=uv*2.-1.;
+    if(t==0. && orbit==0.)gl_Position.xy=uv*2.-1.;
     normal=rotate(vec3(0,0,1),a);
     tint=color;
 }
@@ -150,13 +151,14 @@ class Glass:
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER,0)
         self.size=(w,h)
 
-    def render(self,t):
+    def render(self,t,orbit=0.):
         w,h=self.size
         glClearColor(.018,.027,.078,1)
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT)
         glUseProgram(self.program)
         glBindVertexArray(self.vao)
         glBindTexture(GL_TEXTURE_2D,self.tex)
+        glUniform1f(glGetUniformLocation(self.program,'orbit'),orbit)
         glUniform1f(glGetUniformLocation(self.program,'aspect'),w/h)
         glUniform1f(glGetUniformLocation(self.program,'time'),t)
         glUniform2f(glGetUniformLocation(self.program,'origin'),*self.origin)

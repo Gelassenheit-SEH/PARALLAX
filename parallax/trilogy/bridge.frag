@@ -1,6 +1,6 @@
 #version 330
-uniform sampler2D leftFrame,rightFrame,manuscript;
-uniform float progress;
+uniform sampler2D leftFrame,rightFrame,manuscript,nameInk;
+uniform float progress,matchTime;
 uniform int act;
 in vec2 uv;
 out vec4 pixel;
@@ -30,7 +30,24 @@ vec3 mark(ivec2 point,float time){
 void main(){
     vec3 c=grade(texture(leftFrame,uv).rgb,act);
     vec2 p=uv-.5;
-    if(progress>0.){
+    if(act==4){
+        c=texture(leftFrame,uv).rgb;
+        if(matchTime>=0.){
+            float t=matchTime;
+            float u=smoothstep(.67,2.45,t);
+            float aspect=float(textureSize(leftFrame,0).x)/float(textureSize(leftFrame,0).y);
+            float width=.287*min(1.,1.84/aspect);
+            vec2 home=vec2(.635,.856);
+            vec2 st=(uv-mix(home,vec2(.50,.494),u))/mix(vec2(width,.30*width*aspect),vec2(.94/aspect,.43),u);
+            st.x+=.022*sin(t*53.)*step(.84,hash(vec2(floor(t*18.),floor(uv.y*97.))))*sin(3.14159*u);
+            vec4 ink=texture(nameInk,clamp(.5+st*vec2(1.,-1.),.001,.999));
+            vec3 name=mix(ink.rgb,vec3(.96,.085,.88)*ink.b,smoothstep(.6,2.36,t));
+            c=mix(c,name*ink.a,smoothstep(0.,.67,t));
+            vec3 chair=texture(rightFrame,uv).rgb;
+            float paint=smoothstep(.18,.52,min(chair.b,chair.r)-chair.g);
+            c=mix(c,chair*mix(paint,1.,smoothstep(2.73,3.95,t)),smoothstep(2.29,2.46,t+.22*st.x));
+        }
+    }else if(progress>0.){
         // A dry brush passes over the frame, leaving the reverse side of the page.
         float t=progress;
         vec2 q=vec2(uv.x,uv.y+.21*uv.x);

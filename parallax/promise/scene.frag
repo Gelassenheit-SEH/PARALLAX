@@ -4,7 +4,7 @@ flat in float id;
 uniform int mode;
 uniform bool casting;
 uniform sampler2DShadow shadowMap;
-uniform float phase,coda;
+uniform float phase,coda,quiet,attention,focus;
 uniform vec3 target;
 out vec4 frag;
 
@@ -81,5 +81,19 @@ void main(){
         fog=mix(fog,vec3(.117,.184,.259),smoothstep(2.3,4.4,coda));
         if(id==1.||id==2.)lit+=smoothstep(2.,4.4,coda)*edge*c*.34;
     }
-    frag=vec4(mix(lit,fog,1.-exp(-density)),1);
+    if(id==0. || id==3.){
+        density+=quiet*(.92+.82*cloud);
+        fog=mix(fog,vec3(.043,.079,.145)+cloud*vec3(.035,.06,.083),quiet);
+        lit*=1.-.55*quiet;
+        if(id==3.){
+            density*=1.-.53*attention;
+            lit+=attention*(c*.28+vec3(.11,.16,.23)*edge);
+        }
+    }else{
+        lit+=quiet*edge*vec3(.09,.16,.23);
+        lit*=1.-.27*attention;
+    }
+    // Store the circle of confusion in alpha until the dialogue pass.
+    float coc=smoothstep(.18,1.95,abs(1./gl_FragCoord.w-focus));
+    frag=vec4(mix(lit,fog,1.-exp(-density)),coc);
 }

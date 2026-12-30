@@ -231,7 +231,7 @@ class Stage:
             # A short settling bounce, also analytic when scrubbing backwards.
             bounce=max(0.,min(1.,(t-start-duration)/.015))
             p[1]+=.067*4*bounce*(1-bounce)
-            self.shape(p,(.234,.184,.159),color,0,poses.axes(spin*u,spin*.64*u+sag*115))
+            self.shape(p,(.194,.184,.159),color,0,poses.axes(spin*u,spin*.64*u+sag*115))
 
 
 @lru_cache(None)
@@ -267,6 +267,10 @@ def roof_blocks():
         for row,(x,y,z,start,duration,color) in enumerate(column):
             # Leave a channel along the beam carrying the pipe.
             depth=-1.365+.32*row+(.32 if row>=5 else 0)
-            origin=np.array([(bay-6)*.469,3.682,depth])
+            # In room coordinates -X points out through the projection pane.
+            # Keep a full tumbling block radius behind its inner face (-2.144).
+            origin=np.array([-1.80+bay*.39,3.682,depth])
+            if x < -1.38:
+                x=-1.38+.42*np.tanh((x+1.38)/.42)
             blocks.append((origin,np.array([x,y,z]),start,duration,rng.uniform(-152,152),color))
     return blocks

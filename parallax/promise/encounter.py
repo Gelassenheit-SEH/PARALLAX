@@ -3,6 +3,9 @@ from PIL import Image,ImageDraw,ImageFont,ImageFilter
 from OpenGL.GL import *
 from OpenGL.GL.shaders import compileShader,compileProgram
 from pathlib import Path
+import sys
+
+SKETCH="--classic" not in sys.argv
 
 # Keep the short replies on cue and compress the long silences.
 REVEAL=20.70
@@ -48,6 +51,12 @@ def camera(t):
         f=ease((t-DECK)/6.5)
         return 59+48*f,12-5*f,6.45-2.93*f
     u=ease((t-10.95)/(REVEAL+.39-10.95))
+    if SKETCH and t<END:
+        close=ease(t/6.1)
+        near=ease((t-10.7)/2.7)
+        back=ease((t-14.45)/4.1)
+        radius=2.66-.99*close-.71*near+1.22*back
+        return 148+6*close+190*u,4+1.3*4*u*(1-u),radius
     return 154+190*u,4+3.5*4*u*(1-u),2.18-.36*4*u*(1-u)
 
 def signature():
@@ -68,6 +77,8 @@ def signature():
     return im
 
 
+from .hug_ink import Script
+
 class Dialogue:
     def __init__(self):
         self.shader=compileProgram(compileShader("""#version 330
@@ -81,7 +92,11 @@ class Dialogue:
         uniform float alpha;
         in vec2 uv;
         out vec4 color;
-        void main(){color=texture(letters,uv);color.a*=alpha;}
+        void main(){
+            vec2 q=uv;
+            color=texture(letters,clamp(q,.001,.999));
+            color.a*=alpha;
+        }
         """,GL_FRAGMENT_SHADER))
         self.box=glGetUniformLocation(self.shader,'box')
         self.alpha=glGetUniformLocation(self.shader,'alpha')
@@ -97,8 +112,10 @@ class Dialogue:
         for axis in (GL_TEXTURE_WRAP_S,GL_TEXTURE_WRAP_T):
             glTexParameteri(GL_TEXTURE_2D,axis,GL_CLAMP_TO_EDGE)
         fonts=Path(__file__).resolve().parents[2]/'assets/fonts'
+        self.script=Script(LINES[:-1],VI,JINX,fonts) if SKETCH else None
         self.tiles=[]
         for start,end,x,y,color,text in LINES:
+            if self.script and end!=FINISH:continue
             face=fonts/('ReenieBeanie.ttf' if color==VI else 'NanumPenScript.ttf')
             size=101 if color==VI else 86
             if start<DECK and len(text)<14:size+=12
@@ -127,7 +144,7 @@ class Dialogue:
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR)
         return tex
 
-    def draw(self,t,w,h):
+    def draw(self,t,w,h,radius=2.18):
         glActiveTexture(GL_TEXTURE0)
         beat=t-DECK
         # Early dropouts stay close to Cait. Leave the exact fracture frame clean.
@@ -149,6 +166,7 @@ class Dialogue:
             glUniform1f(glGetUniformLocation(self.feedback,'focus'),1-ease((t-REVEAL)/3.4))
             glUniform1f(glGetUniformLocation(self.feedback,'time'),beat)
             glDrawArrays(GL_TRIANGLE_STRIP,0,4)
+        if self.script:self.script.draw(t,w,h,radius,gain)
         glUseProgram(self.shader)
         glDisable(GL_DEPTH_TEST)
         glEnable(GL_BLEND)

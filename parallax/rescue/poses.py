@@ -260,6 +260,26 @@ WALL_Z=-1.72
 WALL_FACE=WALL_Z+.155
 
 
+def pipe_pose(t,mount):
+    # The first clamp tears free. Pivot about the surviving hanger, then
+    # carry its angular velocity into a ballistic flight of the centre.
+    hinge=np.clip((t-.711)/.04,0.,1.)**2
+    flight=np.clip((t-.751)/.052,0.,1.)
+    def direction(yaw,pitch):
+        return V([-cos(yaw)*cos(pitch),-sin(pitch),-sin(yaw)*cos(pitch)])
+    start=direction(.208,.089)
+    final=normal([-.69,-.245,-.91])
+    yaw=.208*hinge+(np.arctan2(.91,.69)-.208)*flight
+    pitch=.089*hinge+(np.arcsin(-final[1])-.089)*flight
+    axis=direction(yaw,pitch)
+    pivot=mount+V([1.29,0,0])
+    launch=pivot+.495*start
+    stop=V([-1.791,.503,WALL_FACE-.031])-.795*final
+    centre=pivot+.495*axis if t<.751 else mix(launch,stop,flight)
+    centre[1]+=(launch[1]-stop[1]-.116)*flight*(1-flight)
+    return centre-.795*axis,centre+.795*axis,axis
+
+
 def roof_pipe(s,t):
     # The wall-facing end drops first. Both ends belong to one rigid segment.
     mount=V([-1.29,3.492,.39])
@@ -267,11 +287,7 @@ def roof_pipe(s,t):
         x,y,z=mount+[offset,0,0]
         s.box(x,3.725,z,.052,.47,.065,'566275')
         s.box(x,y+.087,z,.138,.056,.156,'956947')
-    release=ease(t,.711,.751)
-    fall=ease(t,.751,.803)
-    axis=normal(mix([-1,0,0],[-.69,-.245,-.91],.24*release+.76*fall))
-    end=mix(mount+V([.062,-.275,-.073])*release,[-1.791,.503,WALL_FACE-.031],fall)
-    tail=end-axis*1.59
+    tail,end,axis=pipe_pose(t,mount)
     s.rod(tail,end,.055,'71839b')
     s.rod(tail+.051*up,end+.051*up,.009,'b8dae3')
     for offset in (.29,1.29,1.59):

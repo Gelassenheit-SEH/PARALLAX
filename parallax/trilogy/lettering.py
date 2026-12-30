@@ -90,7 +90,9 @@ VERT="""#version 330
 layout(location=0) in vec3 point;
 layout(location=1) in vec3 tint;
 layout(location=2) in float seed;
+layout(location=3) in vec2 rib;
 uniform float angle,aspect,clock;
+uniform int fromWings;
 uniform int layer;
 out vec3 col;
 
@@ -104,6 +106,11 @@ void main(){
     q.y+=.077*sin(angle)*sin(clock*1.25+seed*55.);
     float scale=min(.249,aspect*.201);
     gl_Position=vec4(q.x*scale/aspect,q.y*scale+.043,-q.z*.12,1.);
+    if(fromWings!=0){
+        float f=smoothstep(2.65+.65*seed,7.5+.58*seed,clock);
+        vec2 drift=vec2(sin(seed*127.),cos(seed*71.))*vec2(.52/aspect,.49);
+        gl_Position.xy=mix(rib,gl_Position.xy,f)+sin(3.14159*f)*drift;
+    }
     col*=.92+.12*sin(seed*68.+angle*8.+clock);
 }"""
 FRAG="""#version 330
@@ -160,6 +167,12 @@ class Letters:
         for i,n,off in [(0,3,0),(1,3,12),(2,1,24)]:
             glEnableVertexAttribArray(i)
             glVertexAttribPointer(i,n,GL_FLOAT,False,28,ctypes.c_void_p(off))
+        self.side=data[::24,2]<0
+        self.ribs=glGenBuffers(1)
+        glBindBuffer(GL_ARRAY_BUFFER,self.ribs)
+        glBufferData(GL_ARRAY_BUFFER,self.count*8,None,GL_DYNAMIC_DRAW)
+        glEnableVertexAttribArray(3)
+        glVertexAttribPointer(3,2,GL_FLOAT,False,8,None)
         im=Image.new('L',(800,200))
         font=ImageFont.truetype(str(Path(__file__).resolve().parents[2]/'assets/fonts'/'ReenieBeanie.ttf'),142)
         ImageDraw.Draw(im).text((400,104),'I promise.',font=font,anchor='mm',fill=255)
@@ -168,9 +181,9 @@ class Letters:
         glBindTexture(GL_TEXTURE_2D,self.note)
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR)
         glTexImage2D(GL_TEXTURE_2D,0,GL_R8,800,200,0,GL_RED,GL_UNSIGNED_BYTE,im.transpose(Image.Transpose.FLIP_TOP_BOTTOM).tobytes())
-        self.loc={n:glGetUniformLocation(self.program,n) for n in ('layer','clock','aspect','angle','opacity','alignLight','gem')}
+        self.loc={n:glGetUniformLocation(self.program,n) for n in ('layer','clock','aspect','angle','opacity','alignLight','gem','fromWings')}
 
-    def draw(self,t,outro,angle,found,aspect):
+    def draw(self,t,outro,angle,found,aspect,ribs=None):
         glUseProgram(self.program)
         glBindVertexArray(self.vao)
         glActiveTexture(GL_TEXTURE0)
@@ -179,6 +192,13 @@ class Letters:
         glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA)
         glDisable(GL_DEPTH_TEST)
         loc=self.loc
+        glUniform1i(loc['fromWings'],int(outro and t<8.1))
+        if ribs is not None:
+            index=(np.arange(len(self.side))*17)%39+39*self.side
+            order=[0,1,2,0,1,2,2,0,0,2,0,2,0,1,1,0,1,0,1,2,2,1,2,1]
+            src=np.ascontiguousarray(ribs[index][:,order],dtype='f4')
+            glBindBuffer(GL_ARRAY_BUFFER,self.ribs)
+            glBufferSubData(GL_ARRAY_BUFFER,0,src.nbytes,src)
         glUniform1f(loc['clock'],t)
         glUniform1f(loc['aspect'],aspect)
         glUniform1f(loc['angle'],angle)
@@ -188,12 +208,12 @@ class Letters:
             glUniform1i(loc['layer'],layer)
             glUniform1f(loc['opacity'],alpha)
             glDrawArrays(GL_TRIANGLES if layer==1 else GL_TRIANGLE_STRIP,0,self.count if layer==1 else 4)
-        draw(0,smooth((t-4.3)/2.5) if outro else 1-smooth((t-7.45)/1.55))
+        draw(0,smooth((t-2.65)/1.5) if outro else 1-smooth((t-7.45)/1.55))
         glClear(GL_DEPTH_BUFFER_BIT)
         glEnable(GL_DEPTH_TEST)
         if outro:
             light=1.-.35*smooth((t-10.8)/1.2)*(1.-smooth(1.-abs(angle)/.068))
-            draw(1,light*smooth((t-5.9)/1.7))
+            draw(1,light*smooth((t-2.58)/.66))
         else:
             draw(1,smooth(t/.85)*(1-smooth((t-6.35)/1.25)))
         glDisable(GL_DEPTH_TEST)

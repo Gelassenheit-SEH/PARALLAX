@@ -7,7 +7,7 @@ layout(location=4) in vec3 s3;
 layout(location=5) in vec3 c3;
 layout(location=6) in float obj;
 uniform vec3 target;
-uniform float phase,lift,bow;
+uniform float phase,lift,bow,wind;
 uniform bool casting;
 out vec3 lightPos;
 uniform vec3 orbit;
@@ -19,7 +19,7 @@ void main(){
  vec3 dir=vec3(cos(a)*cos(b),sin(b),sin(a)*cos(b));
  vec3 right=vec3(sin(a),0,-cos(a));
  vec3 eye=target+dir*d+vec3(0,lift+(target.y>0.?0.:mix(1.365,.67,smoothstep(2.3,6.,d))),0);
- pos=p+s2*sin(2.*phase)+c2*cos(2.*phase)+s3*sin(3.*phase)+c3*cos(3.*phase);
+ pos=p+wind*(s2*sin(2.*phase)+c2*cos(2.*phase)+s3*sin(3.*phase)+c3*cos(3.*phase));
  if(obj==1. || obj==2.){
     float f=smoothstep(1.41,1.68,p.y);
     pos.x+=(obj==1.?-.027:.046)*release*f;
